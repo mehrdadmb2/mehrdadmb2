@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull latest entries into README.md
-        uses: gautamkrishnar/blog-post-workflow@f177491c77670f150ab4e9b9890254d8eba4164b # v1.9.7
+        uses: gautamkrishnar/blog-post-workflow@7d88c6958c21b0d0032567cd37f0eb93f1afce8b # v1.9.8
         with:
           comment_tag_name: "BLOG-POST-LIST"
           feed_list: "https://github.com/mehrdadmb2.atom"
