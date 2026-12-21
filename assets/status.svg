@@ -1,18 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 94" role="img" aria-labelledby="title desc">
-  <title id="title">Mehrdad engineering profile</title><desc id="desc">A compact glassmorphism status strip for software engineering, IoT and 3D work.</desc>
-  <defs>
-    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#34E4D0"/><stop offset=".52" stop-color="#8291FF"/><stop offset="1" stop-color="#FF9B59"/></linearGradient>
-    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#15233A"/><stop offset="1" stop-color="#0A1221"/></linearGradient>
-  </defs>
-  <rect x="1" y="1" width="1498" height="92" rx="22" fill="url(#panel)" stroke="url(#edge)" stroke-opacity=".5" stroke-width="1.5"/>
-  <path d="M25 2H1475" stroke="url(#edge)" stroke-width="2" opacity=".75"/>
-  <circle cx="36" cy="46" r="7" fill="#40E3B9"/><circle cx="36" cy="46" r="13" fill="none" stroke="#40E3B9" stroke-opacity=".22" stroke-width="4"/>
-  <g font-family="Inter,Segoe UI,Arial,sans-serif">
-    <text x="66" y="40" fill="#F3FAFF" font-size="17" font-weight="800" letter-spacing="1.5">BUILD MODE</text>
-    <text x="66" y="64" fill="#88A0BC" font-size="12" letter-spacing="1">LEARN · SHIP · IMPROVE</text>
-    <path d="M270 18V76M655 18V76M1035 18V76" stroke="#6A809D" stroke-opacity=".28"/>
-    <text x="300" y="39" fill="#44E3D0" font-size="12" font-weight="700" letter-spacing="2">ENGINEERING</text><text x="300" y="64" fill="#E6EFF9" font-size="16">SOFTWARE + SYSTEMS</text>
-    <text x="688" y="39" fill="#A6A8FF" font-size="12" font-weight="700" letter-spacing="2">CONNECTED</text><text x="688" y="64" fill="#E6EFF9" font-size="16">IOT + DATA + AUTOMATION</text>
-    <text x="1068" y="39" fill="#FFB278" font-size="12" font-weight="700" letter-spacing="2">CREATIVE</text><text x="1068" y="64" fill="#E6EFF9" font-size="16">3D + VISUAL DESIGN</text>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 112" role="img" aria-labelledby="title desc"><title id="title">Engineering focus areas</title><desc id="desc">Four areas: software engineering, embedded systems, data and observability, and 3D visual design.</desc><defs><linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#2DD4BF"/><stop offset=".5" stop-color="#38BDF8"/><stop offset="1" stop-color="#FB923C"/></linearGradient></defs><rect width="1500" height="112" rx="24" fill="#07111F" stroke="#7894B2" stroke-opacity=".22"/><path d="M0 1H1500" stroke="url(#edge)" stroke-width="2"/><g>
+  <rect x="12" y="9" width="360" height="86" rx="19" fill="#0C1A2B" stroke="#38BDF8" stroke-opacity=".34"/>
+  <circle cx="61" cy="45" r="28" fill="#38BDF8" fill-opacity=".09" stroke="#38BDF8" stroke-opacity=".36"/>
+  <path d="M42 34L31 45L42 56M68 34L79 45L68 56M61 29L49 61" fill="none" stroke="#38BDF8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="103" y="39" fill="#E8F1FB" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="800" letter-spacing=".6">SOFTWARE ENGINEERING</text>
+  <text x="103" y="62" fill="#7F9AB8" font-family="Consolas,monospace" font-size="10" letter-spacing=".8">APIs · DESKTOP · WEB</text>
+  <text x="345" y="28" text-anchor="end" fill="#38BDF8" font-family="Consolas,monospace" font-size="9">01</text>
+</g><g>
+  <rect x="384" y="9" width="360" height="86" rx="19" fill="#0C1A2B" stroke="#2DD4BF" stroke-opacity=".34"/>
+  <circle cx="433" cy="45" r="28" fill="#2DD4BF" fill-opacity=".09" stroke="#2DD4BF" stroke-opacity=".36"/>
+  <rect x="415" y="31" width="25" height="28" rx="5" fill="none" stroke="#2DD4BF" stroke-width="2.5"/><path d="M421 24V31M434 24V31M421 59V66M434 59V66M407 38H415M407 52H415M440 38H448M440 52H448" stroke="#2DD4BF" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="475" y="39" fill="#E8F1FB" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="800" letter-spacing=".6">EMBEDDED SYSTEMS</text>
+  <text x="475" y="62" fill="#7F9AB8" font-family="Consolas,monospace" font-size="10" letter-spacing=".8">ESP32 · IoT · AUTOMATION</text>
+  <text x="717" y="28" text-anchor="end" fill="#2DD4BF" font-family="Consolas,monospace" font-size="9">02</text>
+</g><g>
+  <rect x="756" y="9" width="360" height="86" rx="19" fill="#0C1A2B" stroke="#A78BFA" stroke-opacity=".34"/>
+  <circle cx="805" cy="45" r="28" fill="#A78BFA" fill-opacity=".09" stroke="#A78BFA" stroke-opacity=".36"/>
+  <path d="M774 46H787L795 31L805 60L813 40L821 46H834" fill="none" stroke="#A78BFA" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="847" y="39" fill="#E8F1FB" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="800" letter-spacing=".6">DATA &amp; OBSERVABILITY</text>
+  <text x="847" y="62" fill="#7F9AB8" font-family="Consolas,monospace" font-size="10" letter-spacing=".8">TELEMETRY · WORKFLOWS</text>
+  <text x="1089" y="28" text-anchor="end" fill="#A78BFA" font-family="Consolas,monospace" font-size="9">03</text>
+</g><g>
+  <rect x="1128" y="9" width="360" height="86" rx="19" fill="#0C1A2B" stroke="#FB923C" stroke-opacity=".34"/>
+  <circle cx="1177" cy="45" r="28" fill="#FB923C" fill-opacity=".09" stroke="#FB923C" stroke-opacity=".36"/>
+  <path d="M1166 28L1187 39V57L1166 68L1145 57V39Z M1166 28V49M1145 39L1166 49L1187 39" fill="none" stroke="#FB923C" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="1219" y="39" fill="#E8F1FB" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="800" letter-spacing=".6">3D &amp; VISUAL DESIGN</text>
+  <text x="1219" y="62" fill="#7F9AB8" font-family="Consolas,monospace" font-size="10" letter-spacing=".8">BLENDER · CAD · VFX</text>
+  <text x="1461" y="28" text-anchor="end" fill="#FB923C" font-family="Consolas,monospace" font-size="9">04</text>
+</g></svg>

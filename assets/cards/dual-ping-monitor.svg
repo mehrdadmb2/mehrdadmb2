@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190" role="img" aria-labelledby="title desc">
+<title id="title">Dual Ping Monitor — project artwork</title><desc id="desc">Multi-provider uptime checks · latency history · dashboards</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10243A"/><stop offset="1" stop-color="#081321"/></linearGradient><linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A78BFA"/><stop offset="1" stop-color="#E6F7FF"/></linearGradient><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#9EB5D0" stroke-opacity=".055"/></pattern></defs>
+<rect x="1" y="1" width="518" height="188" rx="24" fill="url(#bg)" stroke="#A78BFA" stroke-opacity=".48"/><rect x="1" y="1" width="518" height="188" rx="24" fill="url(#grid)"/>
+<circle cx="87" cy="87" r="65" fill="#A78BFA" fill-opacity=".07"/><circle cx="87" cy="87" r="53" fill="none" stroke="#A78BFA" stroke-opacity=".18" stroke-dasharray="3 8"/>
+<g><circle cx="86" cy="86" r="15" fill="none" stroke="url(#accent)" stroke-width="5"/><circle cx="47" cy="59" r="9" fill="none" stroke="url(#accent)" stroke-width="4"/><circle cx="125" cy="59" r="9" fill="none" stroke="url(#accent)" stroke-width="4"/><circle cx="47" cy="116" r="9" fill="none" stroke="url(#accent)" stroke-width="4"/><circle cx="125" cy="116" r="9" fill="none" stroke="url(#accent)" stroke-width="4"/><path d="M58 66L74 78M114 66L98 78M58 109L74 94M114 109L98 94" stroke="url(#accent)" stroke-width="4"/></g>
+<path d="M169 47V143" stroke="#A78BFA" stroke-opacity=".35" stroke-width="2"/>
+<text x="194" y="79" fill="#F1F7FD" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800">Dual Ping Monitor</text>
+<text x="194" y="103" fill="#9DB4CC" font-family="Segoe UI,Arial,sans-serif" font-size="11.5"><tspan x="194" dy="0">Multi-provider uptime checks · latency</tspan><tspan x="194" dy="16">history · dashboards</tspan></text>
+<text x="488" y="164" text-anchor="end" fill="#A78BFA" font-family="Consolas,monospace" font-size="10" letter-spacing="1.4">PROJECT / 07</text>
+<path d="M194 151H488" stroke="#A78BFA" stroke-opacity=".18"/>
+</svg>

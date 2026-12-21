@@ -1,24 +1,23 @@
-# Migration checklist — profile refresh v2
+# Migration checklist — profile refresh v3
 
-This update replaces the previous profile README and visual assets while preserving the existing Metrics, Snake, Blog Posts and issue-template automation.
+This release replaces the README layout and generated project visuals, strengthens the data pipeline and replaces the old custom snake renderer with the real `Platane/snk` contribution animation.
 
-## Apply the update
+## Apply the package
 
-Use the included PowerShell helper from the extracted package folder:
+Use the PowerShell overlay helper from the extracted package folder:
 
 ```powershell
 .\APPLY-REFRESH.ps1 -RepoPath "C:\path\to\mehrdadmb2"
 ```
 
-The helper backs up replaced files, copies the v2 payload and runs the Python validator/tests when Python is installed. It never commits or pushes.
+It backs up all files it replaces, copies the v3 package, removes `scripts/generate_snake.py` and `.github/workflows/blog-posts.yml`, then runs local validation/tests when Python is installed. It never commits or pushes.
 
-## Workflows to keep
+## Workflow inventory
 
-Keep one active copy of each workflow below. Replace the existing `profile-health.yml` with the supplied version; add the two new workflows rather than creating duplicate schedules.
+Keep exactly one active copy of each workflow:
 
 ```text
 .github/workflows/
-├── blog-posts.yml
 ├── featured-movies.yml
 ├── live-profile-data.yml
 ├── metrics.yml
@@ -26,28 +25,36 @@ Keep one active copy of each workflow below. Replace the existing `profile-healt
 └── snake.yml
 ```
 
-## Canonical generated assets
+The README movie shelf and Atom activity feed are updated together by `featured-movies.yml`. The live-data, Metrics, Snake and README writers each use a resource-specific concurrency group; the publisher also fetches/rebases before pushing, so independent workflows can safely publish separate generated files without force-pushing.
+
+## Generated assets
 
 ```text
 assets/
 ├── banner.svg
+├── cards/
+│   ├── arzpulse.svg
+│   ├── dual-ping-monitor.svg
+│   ├── github-page-insights.svg
+│   ├── imdb-showcase.svg
+│   ├── nodeforge.svg
+│   ├── omniroute-manager.svg
+│   ├── pysmarthome-pc.svg
+│   └── shiraz-atlas.svg
 ├── footer.svg
 ├── live-dashboard.svg
 ├── logo.svg
-├── project-arzpulse.svg
-├── project-cinema.svg
-├── project-smarthome.svg
-├── stack.svg
-├── status.svg
 ├── snake.svg
 ├── snake-dark.svg
-├── posters/             # Downloaded by Featured Movie Posters
-└── qr/                  # Existing local donation QR images
+├── stack.svg
+├── status.svg
+├── posters/             # Refreshed by Profile Content Refresh
+└── qr/                  # Existing donation QR images
 ```
 
-`metrics*.svg` files remain at the repository root as before.
+The Metrics SVGs remain at repository root. Existing `assets/project-*.svg` files are retained for compatibility but are no longer used by the new README cards.
 
-## README markers — do not remove
+## README markers — preserve exactly
 
 ```html
 <!-- BLOG-POST-LIST:START -->
@@ -57,12 +64,11 @@ assets/
 <!-- FEATURED-MOVIES:END -->
 ```
 
-The blog workflow updates the first pair. The movie workflow rewrites only the content between the second pair.
-
 ## Permissions and secrets
 
-- Set GitHub Actions workflow permissions to allow repository contents write.
-- Keep `METRICS_TOKEN` for Metrics and contribution snake.
-- No token is needed for the public ArzPulse, PySmartHome-PC or IMDb Showcase datasets.
+- Enable `contents: write` for GitHub Actions.
+- Keep `METRICS_TOKEN` for Metrics only.
+- Snake uses the automatically supplied `github.token`; no personal token is needed.
+- Live market, IoT, README content and Snake workflows need no additional secret.
 
-See `SETUP.md` for workflow schedules, freshness rules and troubleshooting.
+Read `SETUP.md` for schedules, freshness rules and troubleshooting.

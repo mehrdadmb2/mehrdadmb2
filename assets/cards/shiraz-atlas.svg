@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190" role="img" aria-labelledby="title desc">
+<title id="title">Shiraz Atlas — project artwork</title><desc id="desc">Map-first local discovery · saved places · route planning</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10243A"/><stop offset="1" stop-color="#081321"/></linearGradient><linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FB923C"/><stop offset="1" stop-color="#E6F7FF"/></linearGradient><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#9EB5D0" stroke-opacity=".055"/></pattern></defs>
+<rect x="1" y="1" width="518" height="188" rx="24" fill="url(#bg)" stroke="#FB923C" stroke-opacity=".48"/><rect x="1" y="1" width="518" height="188" rx="24" fill="url(#grid)"/>
+<circle cx="87" cy="87" r="65" fill="#FB923C" fill-opacity=".07"/><circle cx="87" cy="87" r="53" fill="none" stroke="#FB923C" stroke-opacity=".18" stroke-dasharray="3 8"/>
+<g><path d="M86 119S47 82 47 65A39 39 0 1 1 125 65C125 82 86 119 86 119Z" fill="none" stroke="url(#accent)" stroke-width="5"/><circle cx="86" cy="65" r="12" fill="none" stroke="url(#accent)" stroke-width="4"/><path d="M33 128H140" stroke="#EAF3FC" stroke-opacity=".2" stroke-width="3"/></g>
+<path d="M169 47V143" stroke="#FB923C" stroke-opacity=".35" stroke-width="2"/>
+<text x="194" y="79" fill="#F1F7FD" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800">Shiraz Atlas</text>
+<text x="194" y="103" fill="#9DB4CC" font-family="Segoe UI,Arial,sans-serif" font-size="11.5"><tspan x="194" dy="0">Map-first local discovery · saved</tspan><tspan x="194" dy="16">places · route planning</tspan></text>
+<text x="488" y="164" text-anchor="end" fill="#FB923C" font-family="Consolas,monospace" font-size="10" letter-spacing="1.4">PROJECT / 04</text>
+<path d="M194 151H488" stroke="#FB923C" stroke-opacity=".18"/>
+</svg>

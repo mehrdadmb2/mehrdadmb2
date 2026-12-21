@@ -43,20 +43,42 @@ MOVIE_START = "<!-- FEATURED-MOVIES:START -->"
 MOVIE_END = "<!-- FEATURED-MOVIES:END -->"
 
 
-def fetch_bytes(url: str, timeout: int = 25, max_bytes: int = 24 * 1024 * 1024) -> bytes:
+def fetch_bytes(
+    url: str,
+    timeout: int = 25,
+    max_bytes: int = 24 * 1024 * 1024,
+    attempts: int = 3,
+) -> bytes:
+    """Fetch a public source with bounded retries for transient network failures."""
     request = Request(
         url,
         headers={
-            "User-Agent": "mehrdadmb2-profile-refresh/2.0 (+https://github.com/mehrdadmb2/mehrdadmb2)",
+            "User-Agent": "mehrdadmb2-profile-refresh/3.0 (+https://github.com/mehrdadmb2/mehrdadmb2)",
             "Accept": "application/json,image/*,*/*;q=0.8",
             "Cache-Control": "no-cache",
         },
     )
-    with urlopen(request, timeout=timeout) as response:
-        data = response.read(max_bytes + 1)
-        if len(data) > max_bytes:
-            raise ValueError(f"Remote resource exceeds {max_bytes} bytes: {url}")
-        return data
+    last_error: Exception | None = None
+    for attempt in range(max(1, attempts)):
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                data = response.read(max_bytes + 1)
+                if len(data) > max_bytes:
+                    raise ValueError(f"Remote resource exceeds {max_bytes} bytes: {url}")
+                return data
+        except HTTPError as exc:
+            last_error = exc
+            # Retry rate limits and temporary upstream/server errors only.
+            if exc.code not in (408, 425, 429, 500, 502, 503, 504) or attempt + 1 >= attempts:
+                raise
+        except (URLError, TimeoutError, OSError) as exc:
+            last_error = exc
+            if attempt + 1 >= attempts:
+                raise
+        delay = min(8, 2 ** attempt)
+        print(f"WARN: fetch attempt {attempt + 1}/{attempts} failed; retrying in {delay}s", file=sys.stderr)
+        time.sleep(delay)
+    raise RuntimeError(f"Unable to fetch {url}: {last_error}")
 
 
 def fetch_json(url: str) -> dict[str, Any] | list[Any]:
@@ -155,37 +177,86 @@ def card_status(is_fresh: bool, unavailable: bool = False) -> tuple[str, str]:
     return "STALE", "#FFB36B"
 
 
+def fmt_change(value: Any) -> str:
+    try:
+        number = float(value)
+        if number != number or number in (float("inf"), float("-inf")):
+            return "24H CHANGE  ·  —"
+        return f"24H CHANGE  ·  {number:+.2f}%"
+    except (TypeError, ValueError):
+        return "24H CHANGE  ·  —"
+
+
+def _valid_positive_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and value > 0 and value == value
+
+
+def _asset_fresh(entry: dict[str, Any], fallback_time: dt.datetime | None, now: dt.datetime) -> bool:
+    timestamp = parse_timestamp(entry.get("fetchedAt")) or fallback_time
+    minutes = age_minutes(timestamp, now)
+    return minutes is not None and minutes <= 20 and entry.get("stale") is not True
+
+
 def market_snapshot(market: dict[str, Any], now: dt.datetime | None = None) -> dict[str, Any]:
+    """Normalize ArzPulse schema v7 (and keep compatibility with earlier snapshots)."""
     now = now or dt.datetime.now(TEHRAN)
     prices = market.get("prices") if isinstance(market.get("prices"), dict) else {}
     derived = market.get("derivedStale") if isinstance(market.get("derivedStale"), dict) else {}
-    xaut = prices.get("XAUT") if isinstance(prices.get("XAUT"), dict) else {}
-    usdt = prices.get("USDT") if isinstance(prices.get("USDT"), dict) else {}
-    source_time = (
+    fallback_time = (
         parse_timestamp(market.get("lastGoodTimestamp"))
         or parse_timestamp(market.get("timestamp"))
-        or parse_timestamp(usdt.get("fetchedAt"))
     )
-    minutes = age_minutes(source_time, now)
-    time_fresh = minutes is not None and minutes <= 20
-    usdt_value = market.get("usdtPrice") or market.get("dollarPrice") or usdt.get("lastPrice")
-    gold_missing = not isinstance(market.get("gold18K"), (int, float)) or market.get("gold18K", 0) <= 0
-    usdt_missing = not isinstance(usdt_value, (int, float)) or usdt_value <= 0
-    gold_stale = bool(derived.get("gold18K", False)) or bool(xaut.get("stale", False)) or bool(usdt.get("stale", False))
-    dollar_stale = bool(derived.get("dollar", False)) or bool(usdt.get("stale", False))
-    gold_fresh = time_fresh and not gold_stale and not gold_missing
-    dollar_fresh = time_fresh and not dollar_stale and not usdt_missing
-    return {
-        "gold": fmt_toman(market.get("gold18K")),
-        "usdt": fmt_toman(usdt_value),
-        "gold_fresh": gold_fresh,
-        "dollar_fresh": dollar_fresh,
-        "gold_missing": gold_missing,
-        "usdt_missing": usdt_missing,
-        "timestamp": source_time,
-        "age": age_label(minutes),
-        "source": str(usdt.get("source") or "ArzPulse / Nobitex"),
+    xaut = prices.get("XAUT") if isinstance(prices.get("XAUT"), dict) else {}
+    usdt = prices.get("USDT") if isinstance(prices.get("USDT"), dict) else {}
+
+    definitions = {
+        "btc": (prices.get("BTC"), None, "BTC", "BITCOIN  /  IRR"),
+        "eth": (prices.get("ETH"), None, "ETH", "ETHEREUM  /  IRR"),
+        "gold": (None, market.get("gold18K"), "18K GOLD", "18K GOLD  /  GRAM"),
+        "usdt": (usdt, market.get("usdtPrice") or market.get("dollarPrice") or usdt.get("lastPrice"), "USDT", "USDT  /  IRR"),
     }
+    result: dict[str, Any] = {
+        "timestamp": fallback_time,
+        "source": str(usdt.get("source") or "ArzPulse / Nobitex"),
+        "version": market.get("version", "—"),
+    }
+
+    for key, (raw_entry, fallback_value, _symbol, _label) in definitions.items():
+        entry = raw_entry if isinstance(raw_entry, dict) else {}
+        value = entry.get("lastPrice") if fallback_value is None else fallback_value
+        missing = not _valid_positive_number(value)
+        if key == "gold":
+            # 18K gold is derived from XAUT and USDT/IRR, so both source legs matter.
+            stale = (
+                bool(derived.get("gold18K", False))
+                or xaut.get("stale") is True
+                or usdt.get("stale") is True
+            )
+            # 18K gold is a derived quote: both XAUT and the USDT/IRR
+            # conversion leg must be recent, not merely the overall file.
+            fresh = (
+                not stale
+                and not missing
+                and _asset_fresh(xaut, fallback_time, now)
+                and _asset_fresh(usdt, fallback_time, now)
+                and _asset_fresh({}, fallback_time, now)
+            )
+            change = market.get("goldChange")
+        elif key == "usdt":
+            stale = bool(derived.get("dollar", False)) or entry.get("stale") is True
+            fresh = not stale and not missing and _asset_fresh(entry, fallback_time, now)
+            change = market.get("dollarChange", entry.get("change"))
+        else:
+            stale = entry.get("stale") is True
+            fresh = not missing and _asset_fresh(entry, fallback_time, now)
+            change = entry.get("change")
+
+        result[key] = fmt_toman(value)
+        result[f"{key}_fresh"] = fresh
+        result[f"{key}_missing"] = missing
+        result[f"{key}_change"] = fmt_change(change)
+
+    return result
 
 
 def sensor_snapshot(status: dict[str, Any], node_key: str, now: dt.datetime | None = None) -> dict[str, Any]:
@@ -221,93 +292,119 @@ def sensor_snapshot(status: dict[str, Any], node_key: str, now: dt.datetime | No
 
 
 def render_live_dashboard(market: dict[str, Any], telemetry: dict[str, Any], now: dt.datetime | None = None) -> str:
+    """Render a responsive-feeling, source-aware market + IoT dashboard as a static SVG."""
     now = now or dt.datetime.now(TEHRAN)
     m = market_snapshot(market, now)
     n1 = sensor_snapshot(telemetry, "esp32_1", now)
     n2 = sensor_snapshot(telemetry, "esp32_s3", now)
-    telemetry_time = parse_timestamp(telemetry.get("generated_at")) or parse_timestamp(
-        (telemetry.get("server") or {}).get("last_poll") if isinstance(telemetry.get("server"), dict) else None
+    server = telemetry.get("server") if isinstance(telemetry.get("server"), dict) else {}
+    telemetry_time = (
+        parse_timestamp(telemetry.get("generated_at"))
+        or parse_timestamp(server.get("last_poll"))
+        or parse_timestamp(server.get("snapshot_created_at"))
     )
+    market_fresh = any(m.get(f"{asset}_fresh") for asset in ("btc", "eth", "gold", "usdt"))
+    market_available = any(not m.get(f"{asset}_missing") for asset in ("btc", "eth", "gold", "usdt"))
     if market.get("_error"):
-        market_state, market_color = "SOURCE UNAVAILABLE", "#FF9B67"
-    elif m["gold_missing"] and m["usdt_missing"]:
-        market_state, market_color = "NO MARKET VALUES", "#FFB36B"
-    elif m["gold_fresh"] or m["dollar_fresh"]:
-        market_state, market_color = "MARKET FEED", "#42E4C5"
+        market_state, market_color = "SOURCE UNAVAILABLE", "#FB923C"
+    elif not market_available:
+        market_state, market_color = "NO MARKET VALUES", "#FBBF24"
+    elif market_fresh:
+        market_state, market_color = "MARKET FEED", "#34D399"
     else:
-        market_state, market_color = "STALE SNAPSHOT", "#FFB36B"
+        market_state, market_color = "STALE SNAPSHOT", "#FBBF24"
+
     generated_label = timestamp_label(telemetry_time)
     market_label = timestamp_label(m["timestamp"])
+    poll_seconds = server.get("poll_interval_seconds")
+    publish_seconds = server.get("publish_interval_seconds")
+    cadence_parts = []
+    if isinstance(poll_seconds, (int, float)) and poll_seconds > 0:
+        cadence_parts.append(f"POLL {int(poll_seconds)}s")
+    if isinstance(publish_seconds, (int, float)) and publish_seconds > 0:
+        cadence_parts.append(f"PUBLISH {int(publish_seconds)}s")
+    if telemetry.get("schema_version") is not None:
+        cadence_parts.append(f"SCHEMA v{telemetry['schema_version']}")
+    cadence = "  ·  ".join(cadence_parts) if cadence_parts else "CADENCE NOT PUBLISHED"
+    publish_ok = server.get("publish_ok")
+    publish_label = "PUBLISH OK" if publish_ok is True else ("PUBLISH DEGRADED" if publish_ok is False else "PUBLISH STATE UNKNOWN")
+    publish_color = "#34D399" if publish_ok is True else ("#FB923C" if publish_ok is False else "#94A3B8")
 
     parts = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 585" role="img" aria-labelledby="title desc">',
-        '<title id="title">Mehrdad cross-project live data dashboard</title>',
-        '<desc id="desc">Gold and USDT market data from ArzPulse, plus temperature and humidity from two ESP32 nodes published by PySmartHome-PC. Source freshness is shown explicitly.</desc>',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 690" role="img" aria-labelledby="title desc">',
+        '<title id="title">Mehrdad cross-project market and IoT dashboard</title>',
+        '<desc id="desc">Four market indicators from ArzPulse — Bitcoin, Ethereum, 18 karat gold and USDT — plus temperature, humidity, latency and freshness from two PySmartHome ESP32 nodes. Every value is labelled from its source timestamp.</desc>',
         '<defs>',
-        '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#080E1A"/><stop offset=".55" stop-color="#111D31"/><stop offset="1" stop-color="#080F1D"/></linearGradient>',
-        '<linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#38E2CC"/><stop offset=".52" stop-color="#858DFF"/><stop offset="1" stop-color="#FFA260"/></linearGradient>',
-        '<linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1C2C43" stop-opacity=".95"/><stop offset="1" stop-color="#0B1424" stop-opacity=".98"/></linearGradient>',
-        '<filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".26"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>',
+        '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07111F"/><stop offset=".55" stop-color="#10223A"/><stop offset="1" stop-color="#08111E"/></linearGradient>',
+        '<linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#2DD4BF"/><stop offset=".48" stop-color="#38BDF8"/><stop offset="1" stop-color="#FB923C"/></linearGradient>',
+        '<linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1B304A" stop-opacity=".96"/><stop offset="1" stop-color="#0B1728" stop-opacity=".99"/></linearGradient>',
+        '<radialGradient id="ambient"><stop stop-color="#0EA5E9" stop-opacity=".14"/><stop offset="1" stop-color="#0EA5E9" stop-opacity="0"/></radialGradient>',
+        '<filter id="soft" x="-20%" y="-25%" width="140%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="blur"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".24"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>',
         '</defs>',
-        '<rect width="1500" height="585" rx="28" fill="url(#bg)" stroke="#6D86A6" stroke-opacity=".34"/>',
+        '<rect width="1500" height="690" rx="30" fill="url(#bg)" stroke="#6D86A6" stroke-opacity=".34"/>',
+        '<circle cx="1330" cy="150" r="300" fill="url(#ambient)"/>',
         '<path d="M1 2H1499" stroke="url(#edge)" stroke-width="3"/>',
-        '<g opacity=".20" stroke="#8BA3C1" fill="none"><path d="M18 70H1482M18 556H1482"/><path d="M750 95V535" stroke-dasharray="4 10"/></g>',
-        svg_text(38, 43, "CROSS-PROJECT TELEMETRY", size=14, fill="#8DA8C7", weight=800, letter=2.2),
-        svg_text(38, 76, "MARKET SNAPSHOT  /  HOME ENVIRONMENT", size=23, fill="#F4F8FF", weight=800, letter=0.6),
-        f'<rect x="1190" y="27" width="272" height="38" rx="19" fill="#152A3A" stroke="{market_color}" stroke-opacity=".65"/>',
-        f'<circle cx="1215" cy="46" r="5" fill="{market_color}"/>',
-        svg_text(1231, 51, market_state, size=13, fill=market_color, weight=800, letter=1.1),
+        '<g opacity=".15" stroke="#8BA3C1" fill="none"><path d="M24 86H1476M24 666H1476"/><path d="M750 92V652" stroke-dasharray="4 12"/></g>',
+        svg_text(38, 42, "CROSS-PROJECT OBSERVABILITY  /  ASIA-TEHRAN", size=13, fill="#8DA8C7", weight=800, letter=2.1),
+        svg_text(38, 76, "MARKET INTELLIGENCE  +  HOME TELEMETRY", size=23, fill="#F4F8FF", weight=800, letter=.5),
+        f'<rect x="1190" y="28" width="272" height="38" rx="19" fill="#13283A" stroke="{market_color}" stroke-opacity=".7"/>',
+        f'<circle cx="1215" cy="47" r="5" fill="{market_color}"/>',
+        svg_text(1231, 52, market_state, size=12, fill=market_color, weight=800, letter=1),
     ]
 
-    # Market cards.
     market_cards = [
-        (28, "18K GOLD  /  GRAM", m["gold"], "TOMAN", m["gold_fresh"], m["gold_missing"], "#F5B45F", "SOURCE  ·  XAUT / USDT + USDT / IRR"),
-        (760, "USDT  /  IRR RATE", m["usdt"], "TOMAN", m["dollar_fresh"], m["usdt_missing"], "#49DCCB", "SOURCE  ·  NOBITEX USDT / IRR"),
+        (28, 101, "BTC  /  IRR PAIR", m["btc"], m["btc_fresh"], m["btc_missing"], "#F59E0B", m["btc_change"], "NOBITEX  ·  BITCOIN"),
+        (760, 101, "ETH  /  IRR PAIR", m["eth"], m["eth_fresh"], m["eth_missing"], "#A78BFA", m["eth_change"], "NOBITEX  ·  ETHEREUM"),
+        (28, 245, "18K GOLD  /  GRAM", m["gold"], m["gold_fresh"], m["gold_missing"], "#FBBF24", m["gold_change"], "DERIVED  ·  XAUT + USDT / IRR"),
+        (760, 245, "USDT  /  IRR RATE", m["usdt"], m["usdt_fresh"], m["usdt_missing"], "#2DD4BF", m["usdt_change"], "NOBITEX  ·  USDT / IRR"),
     ]
-    for x, label, value, unit, fresh, missing, accent, detail in market_cards:
+    for x, y, label, value, fresh, missing, accent, change, detail in market_cards:
         state, state_color = card_status(fresh, missing or bool(market.get("_error")))
         parts.extend([
-            f'<g filter="url(#soft)"><rect x="{x}" y="101" width="712" height="157" rx="22" fill="url(#panel)" stroke="{accent}" stroke-opacity=".38"/></g>',
-            f'<rect x="{x+24}" y="124" width="5" height="36" rx="2.5" fill="{accent}"/>',
-            svg_text(x+46, 148, label, size=15, fill="#B7C9DE", weight=800, letter=1.8),
-            svg_text(x+24, 205, value, size=38, fill="#F4F8FF", weight=800),
-            svg_text(x+24, 232, unit, size=12, fill="#8198B5", weight=800, letter=1.5),
-            f'<rect x="{x+551}" y="120" width="135" height="31" rx="15" fill="#142A37" stroke="{state_color}" stroke-opacity=".6"/>',
-            f'<circle cx="{x+570}" cy="135" r="4" fill="{state_color}"/>',
-            svg_text(x+585, 140, state, size=11, fill=state_color, weight=800, letter=.6),
-            svg_text(x+24, 248, detail, size=10, fill="#607C9B", weight=700, letter=1),
+            f'<g filter="url(#soft)"><rect x="{x}" y="{y}" width="712" height="128" rx="20" fill="url(#panel)" stroke="{accent}" stroke-opacity=".4"/></g>',
+            f'<rect x="{x+22}" y="{y+23}" width="4" height="34" rx="2" fill="{accent}"/>',
+            svg_text(x+40, y+43, label, size=13, fill="#B7C9DE", weight=800, letter=1.5),
+            svg_text(x+24, y+89, value, size=31, fill="#F4F8FF", weight=800),
+            svg_text(x+25, y+111, "TOMAN", size=9, fill="#8198B5", weight=800, letter=1.4),
+            f'<rect x="{x+551}" y="{y+18}" width="135" height="28" rx="14" fill="#142A37" stroke="{state_color}" stroke-opacity=".62"/>',
+            f'<circle cx="{x+569}" cy="{y+32}" r="3.5" fill="{state_color}"/>',
+            svg_text(x+582, y+36, state, size=10, fill=state_color, weight=800, letter=.5),
+            svg_text(x+378, y+105, change, size=10, fill="#91A9C4", weight=700, letter=.3),
+            svg_text(x+378, y+121, detail, size=8, fill="#617F9E", weight=700, letter=.55),
         ])
 
-    # Sensor cards.
-    sensor_cards = [(28, "NODE 01", n1, "#9998FF"), (760, "NODE 02", n2, "#49DCCB")]
+    sensor_cards = [(28, "NODE 01", n1, "#818CF8"), (760, "NODE 02", n2, "#2DD4BF")]
     for x, node_label, node, accent in sensor_cards:
+        y = 391
         parts.extend([
-            f'<g filter="url(#soft)"><rect x="{x}" y="278" width="712" height="204" rx="22" fill="url(#panel)" stroke="{accent}" stroke-opacity=".36"/></g>',
-            f'<rect x="{x+24}" y="301" width="5" height="34" rx="2.5" fill="{accent}"/>',
-            svg_text(x+46, 324, node_label + "  /  " + node["name"], size=14, fill="#C5D2E3", weight=800, letter=1),
-            f'<rect x="{x+555}" y="297" width="130" height="30" rx="15" fill="#142A37" stroke="{node["state_color"]}" stroke-opacity=".58"/>',
-            f'<circle cx="{x+574}" cy="312" r="4" fill="{node["state_color"]}"/>',
-            svg_text(x+589, 317, node["state"], size=11, fill=node["state_color"], weight=800, letter=.7),
-            svg_text(x+26, 385, node["temperature"], size=39, fill="#F5F8FF", weight=800),
-            svg_text(x+153, 385, "°C", size=16, fill="#9BAEC6", weight=700),
-            svg_text(x+26, 411, "TEMPERATURE", size=10, fill="#7790AD", weight=800, letter=1.6),
-            svg_text(x+252, 385, node["humidity"], size=39, fill="#F5F8FF", weight=800),
-            svg_text(x+377, 385, "%", size=16, fill="#9BAEC6", weight=700),
-            svg_text(x+252, 411, "HUMIDITY", size=10, fill="#7790AD", weight=800, letter=1.6),
-            f'<path d="M{x+472} 350V421" stroke="#66809F" stroke-opacity=".25"/>',
-            svg_text(x+496, 369, "LATENCY", size=10, fill="#7790AD", weight=800, letter=1.3),
-            svg_text(x+496, 395, node["latency"], size=16, fill="#E6EFF8", weight=800),
-            svg_text(x+496, 424, f'SAMPLES  {node["samples"]}', size=10, fill="#7790AD", weight=700),
-            svg_text(x+26, 458, "LAST SEEN  ·  " + timestamp_label(node["last_seen"]), size=10, fill="#7089A7", weight=700, letter=.25),
+            f'<g filter="url(#soft)"><rect x="{x}" y="{y}" width="712" height="184" rx="20" fill="url(#panel)" stroke="{accent}" stroke-opacity=".38"/></g>',
+            f'<rect x="{x+22}" y="{y+23}" width="4" height="34" rx="2" fill="{accent}"/>',
+            svg_text(x+40, y+43, node_label + "  /  " + node["name"], size=13, fill="#C5D2E3", weight=800, letter=.7),
+            f'<rect x="{x+555}" y="{y+19}" width="130" height="28" rx="14" fill="#142A37" stroke="{node["state_color"]}" stroke-opacity=".6"/>',
+            f'<circle cx="{x+573}" cy="{y+33}" r="3.5" fill="{node["state_color"]}"/>',
+            svg_text(x+587, y+37, node["state"], size=10, fill=node["state_color"], weight=800, letter=.6),
+            svg_text(x+25, y+108, node["temperature"], size=36, fill="#F5F8FF", weight=800),
+            svg_text(x+130, y+108, "°C", size=14, fill="#9BAEC6", weight=700),
+            svg_text(x+25, y+130, "TEMPERATURE", size=9, fill="#7790AD", weight=800, letter=1.3),
+            svg_text(x+225, y+108, node["humidity"], size=36, fill="#F5F8FF", weight=800),
+            svg_text(x+326, y+108, "%", size=14, fill="#9BAEC6", weight=700),
+            svg_text(x+225, y+130, "HUMIDITY", size=9, fill="#7790AD", weight=800, letter=1.3),
+            f'<path d="M{x+426} {y+72}V{y+145}" stroke="#66809F" stroke-opacity=".3"/>',
+            svg_text(x+450, y+89, "LATENCY", size=9, fill="#7790AD", weight=800, letter=1.1),
+            svg_text(x+450, y+115, node["latency"], size=16, fill="#E6EFF8", weight=800),
+            svg_text(x+450, y+137, f'SAMPLES  {node["samples"]}', size=9, fill="#7790AD", weight=700),
+            svg_text(x+24, y+163, "LAST SEEN  ·  " + timestamp_label(node["last_seen"]), size=9, fill="#7089A7", weight=700, letter=.18),
         ])
 
-    # Source timestamps and trust/freshness note.
     parts.extend([
-        '<rect x="28" y="500" width="1444" height="58" rx="16" fill="#0C1727" stroke="#6D86A6" stroke-opacity=".23"/>',
-        svg_text(48, 523, "MARKET SOURCE", size=10, fill="#7C95B3", weight=800, letter=1.4),
-        svg_text(48, 543, market_label, size=12, fill="#DAE6F4", weight=700),
-        svg_text(770, 523, "IOT SOURCE  ·  " + generated_label, size=10, fill="#7C95B3", weight=800, letter=.5),
-        svg_text(770, 543, "FRESHNESS IS BASED ON SOURCE TIMESTAMPS — NOT THE PROFILE WORKFLOW START TIME", size=10, fill="#8EA5C0", weight=700, letter=.4),
+        '<rect x="28" y="594" width="1444" height="70" rx="16" fill="#0B1929" stroke="#6D86A6" stroke-opacity=".26"/>',
+        svg_text(48, 617, "MARKET SOURCE", size=9, fill="#7C95B3", weight=800, letter=1.3),
+        svg_text(48, 640, market_label, size=11, fill="#DAE6F4", weight=700),
+        svg_text(565, 617, "IOT SNAPSHOT  ·  " + generated_label, size=9, fill="#7C95B3", weight=800, letter=.35),
+        svg_text(565, 640, cadence, size=11, fill="#DAE6F4", weight=700),
+        f'<rect x="1230" y="610" width="218" height="35" rx="17" fill="#142A37" stroke="{publish_color}" stroke-opacity=".55"/>',
+        f'<circle cx="1250" cy="627" r="4" fill="{publish_color}"/>',
+        svg_text(1263, 631, publish_label, size=10, fill=publish_color, weight=800, letter=.4),
         '</svg>',
     ])
     return "\n".join(parts) + "\n"

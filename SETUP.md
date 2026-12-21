@@ -1,106 +1,116 @@
-# Setup — profile refresh v2
+# Profile automation — setup and operations
 
-The README is generated from local SVG assets and public JSON feeds. The live-data workflows do not require a server, a Cloudflare Worker, a GitHub PAT, or secrets from the source projects.
+This repository is the public profile source for `mehrdadmb2`. The README uses local SVG assets and reads published JSON snapshots from the linked projects. The profile workflows do not write to those source repositories.
 
-## 1. GitHub Actions permissions
+## 1. Repository permissions
 
-Open **Settings → Actions → General → Workflow permissions** and allow workflows to read and write repository contents. The repository-level setting must not block the `contents: write` permissions declared by the two refresh workflows.
+Open **Settings → Actions → General → Workflow permissions** and select **Read and write permissions**. The repository setting must permit the explicit `contents: write` permissions used by the workflows.
 
-The live-data and movie-poster workflows use the repository's automatic `GITHUB_TOKEN`. They only write to this profile repository:
+Each generated resource has its own concurrency lock. The movie shelf and GitHub activity feed are refreshed in one workflow because both edit `README.md`; the live dashboard, Metrics panels and contribution snake use separate locks. This avoids cancelling unrelated scheduled runs while still preventing two runs from rewriting the same output at once. The Python publisher stages only requested paths, rebases on the current remote branch and retries a bounded number of times. It never force-pushes.
 
-- `Live Profile Data` updates `assets/live-dashboard.svg` every 10 minutes.
-- `Featured Movie Posters` refreshes the movie shelf and local poster cache every 12 hours.
+## 2. Secrets
 
-Neither workflow writes to ArzPulse, PySmartHome-PC or IMDb Showcase.
+Only the Metrics workflow requires an additional secret:
 
-## 2. Optional Metrics token
+- `METRICS_TOKEN`: a token that can read the profile owner's public user/repository information. Use the narrowest scopes accepted by the current Metrics action. Add it under **Settings → Secrets and variables → Actions**.
 
-The `lowlighter/metrics` and contribution-snake workflows still use `METRICS_TOKEN`.
+The live-data, movie-poster, blog-feed and contribution-snake workflows use the repository-provided `GITHUB_TOKEN` / `github.token`. The Snake action defaults to the action token and no longer depends on `METRICS_TOKEN`.
 
-1. Create a fine-scoped/classic token that can read public repositories and user profile data (`public_repo` + `read:user` for a public-only profile; use `repo` only when private-repository metrics are genuinely required).
-2. Add it under **Settings → Secrets and variables → Actions → New repository secret**.
-3. Name the secret exactly `METRICS_TOKEN`.
+## 3. First run after upload
 
-The live market, IoT and poster workflows do **not** use this token.
+Open **Actions** and manually run the following workflows once:
 
-## 3. First run
+1. **Live Profile Data** — reads the public ArzPulse and PySmartHome-PC JSON snapshots and refreshes `assets/live-dashboard.svg`.
+2. **Profile Content Refresh** — selects up to four titles from IMDb Showcase, caches posters locally and refreshes the GitHub Atom activity feed in the same README update.
+3. **Contribution Snake** — creates the animated light and dark contribution SVGs.
+4. **Profile Metrics** — refreshes the GitHub account metrics panels; requires `METRICS_TOKEN`.
 
-After uploading the refreshed files, open **Actions** and run these workflows manually once:
+**Profile Health Check** runs for relevant pushes and pull requests. It validates local README references, required assets, SVG XML, the workflow contracts and Python unit tests.
 
-1. **Live Profile Data** — fetches the published ArzPulse and PySmartHome JSON snapshots and generates the live SVG.
-2. **Featured Movie Posters** — downloads up to four locally cached posters from IMDb Showcase and writes the movie shelf into README.
-3. **Profile Metrics** — regenerates the Metrics panels (requires `METRICS_TOKEN`).
-4. **Contribution Snake** — generates the light/dark contribution snake.
-5. **Blog Posts** — refreshes the activity feed between the markers in README.
+## 4. Workflow schedules
 
-`Profile Health Check` also runs on relevant pushes and pull requests. It verifies local README references, required assets, SVG syntax and generator tests.
+All cron expressions use UTC. GitHub scheduled runs are best-effort and may start later than requested.
 
-## 4. Data sources and freshness
+| Workflow | Output | Schedule | Secret |
+|---|---|---|---|
+| `live-profile-data.yml` | `assets/live-dashboard.svg` | Every 10 minutes | None |
+| `featured-movies.yml` | README movie shelf, activity feed and `assets/posters/` | Twice daily at 05:23 and 17:23 UTC | None |
+| `snake.yml` | `assets/snake.svg`, `assets/snake-dark.svg` | Daily at 04:17 UTC | None |
+| `metrics.yml` | `metrics*.svg` panels | Daily at 03:00 UTC | `METRICS_TOKEN` |
+| `profile-health.yml` | Validation only | Relevant pushes / PRs / manual | None |
+
+The Snake workflow uses `Platane/snk` pinned to a full commit SHA. The generated SVG files are hosted in this repository, so the README does not depend on a third-party animation URL at render time.
+
+## 5. Data feeds and freshness
 
 | Display | Public source | What is shown |
 |---|---|---|
-| Gold | `ArzPulse/docs/data/latest.json` | 18K price per gram, converted from rial to toman |
-| USDT | `ArzPulse/docs/data/latest.json` | Latest USDT/IRR value, converted from rial to toman |
-| Room 1 / Hub | `PySmartHome-PC/data/status.json` | Temperature, humidity, online state, latency and sample count |
-| Room 2 / Sensor S3 | `PySmartHome-PC/data/status.json` | Temperature, humidity, online state, latency and sample count |
-| Movie shelf | `imdb-showcase/docs/movies.json` and `docs/posters/` | Up to four highest personal-rated titles with cached posters |
+| Bitcoin / BTC | `ArzPulse/docs/data/latest.json` | BTC/IRR quote, normalized from rial to toman |
+| Ethereum / ETH | `ArzPulse/docs/data/latest.json` | ETH/IRR quote, normalized from rial to toman |
+| 18K gold | `ArzPulse/docs/data/latest.json` | Derived 18K price per gram; freshness requires recent XAUT and USDT inputs |
+| USDT | `ArzPulse/docs/data/latest.json` | USDT/IRR quote, normalized from rial to toman |
+| Room 1 / Hub | `PySmartHome-PC/data/status.json` | Temperature, humidity, node state, latency and sample count |
+| Room 2 / Sensor S3 | `PySmartHome-PC/data/status.json` | Temperature, humidity, node state, latency and sample count |
+| Movie shelf | `imdb-showcase/docs/movies.json` and `docs/posters/` | Up to four titles selected using personal ratings, with local poster copies |
 
-All source links are public raw repository data. The generator labels market snapshots older than 20 minutes as stale and IoT readings older than 15 minutes as stale. Missing or unreachable feeds are displayed as unavailable; the previous successful movie shelf is kept when poster downloads fail.
+Market instruments are evaluated individually. A market quote older than 20 minutes is marked stale. The 18K gold value depends on both the XAUT and USDT source legs, so a stale dependency makes the derived value stale. Sensor readings older than 15 minutes are marked stale; an explicit offline flag remains offline. Missing or unreachable feeds are shown as unavailable rather than being replaced by invented values.
 
-GitHub Actions schedules are best-effort and may start late. A 10-minute refresh interval is not a guarantee of real-time delivery. The profile always displays source timestamps, so the viewer can judge the age of the information.
+The profile refresh interval is a scheduled attempt, not a real-time guarantee. Source timestamps remain visible in the generated dashboard.
 
-## 5. Local validation
+## 6. Universal Event Insights is a separate dashboard
 
-Requirements: Python 3.10+ (the workflows use Python 3.12). No third-party Python packages are needed.
+The `github-page-insights` project collects events only from websites and applications that have explicitly integrated its SDK/API. Its dashboard is not a GitHub profile-view counter and does not directly instrument the rendered contents of this README. See the [project repository](https://github.com/mehrdadmb2/github-page-insights) for its Worker, D1, API and browser SDK setup.
+
+## 7. Local validation and asset generation
+
+Requirements: Python 3.10+ (the hosted workflows use Python 3.12). The profile scripts use only the Python standard library.
 
 ```bash
 python scripts/check_profile.py
 python -m unittest discover -s tests -v
+python scripts/generate_visual_assets.py
 ```
 
-To refresh both data panels and posters manually from a machine with internet access:
+Refresh the live snapshot and poster shelf together:
 
 ```bash
 python scripts/generate_live_profile.py
 ```
 
-Or refresh each part separately:
+Or run one part at a time:
 
 ```bash
 python scripts/generate_live_profile.py --live-only
 python scripts/generate_live_profile.py --movies-only
 ```
 
-## 6. Existing automation
+To publish generated assets from a local checkout, use the helper only after reviewing the changed files:
 
-| Workflow | Output | Schedule | Secret |
-|---|---|---|---|
-| `metrics.yml` | `metrics*.svg` analytics panels | Daily | `METRICS_TOKEN` |
-| `snake.yml` | `assets/snake.svg`, `assets/snake-dark.svg` | Daily | `METRICS_TOKEN` |
-| `blog-posts.yml` | Activity-feed text in README | Daily | `GITHUB_TOKEN` |
-| `live-profile-data.yml` | `assets/live-dashboard.svg` | Every 10 minutes | None |
-| `featured-movies.yml` | README movie shelf and `assets/posters/` | Every 12 hours | None |
-| `profile-health.yml` | Validation only | Push / pull request / manual | None |
+```bash
+python scripts/commit_generated.py --message "chore(profile): refresh generated assets" --paths assets/live-dashboard.svg
+```
 
-The blog workflow depends on these exact README markers; do not delete or rename them:
+The helper expects a GitHub Actions checkout or another clone with an `origin` remote and a resolvable target branch. It will not force-push.
+
+## 8. README markers — do not remove
+
+The `featured-movies.yml` workflow updates both marked sections in one checkout and one commit. Do not add a second workflow that edits `README.md` unless it is integrated into this pipeline.
 
 ```html
 <!-- BLOG-POST-LIST:START -->
 <!-- BLOG-POST-LIST:END -->
-```
 
-The featured poster workflow also needs its markers:
-
-```html
 <!-- FEATURED-MOVIES:START -->
 <!-- FEATURED-MOVIES:END -->
 ```
 
-## 7. Troubleshooting
+## 9. Troubleshooting
 
-- **Live panel says unavailable:** open the two source JSON links from the README. If they are unavailable or malformed, the profile intentionally reports that state instead of fabricating a value.
-- **A market value says stale:** inspect `timestamp`, `lastGoodTimestamp`, `derivedStale` and the relevant asset's `stale` flag in ArzPulse.
-- **A sensor says stale/offline:** inspect `generated_at`, `last_seen` and `online` in PySmartHome-PC's `data/status.json`.
-- **Movie posters do not appear:** run `Featured Movie Posters` manually and inspect its log. The source collection must contain a usable `imdb_id` and poster cache entry/URL.
-- **Workflow cannot push:** check that Actions are enabled and repository workflow permissions allow `contents: write`.
-- **Metrics images are blank:** check `METRICS_TOKEN`, its scopes and the `Profile Metrics` job logs. This token is unrelated to the live-data panel.
+- **Live panel says unavailable:** open the public ArzPulse and PySmartHome JSON links. The source must be reachable and valid JSON.
+- **BTC/ETH/USDT or gold says stale:** inspect the instrument's `fetchedAt` and `stale` properties in ArzPulse. For gold, also inspect the XAUT and USDT input records and `derivedStale.gold18K`.
+- **A sensor says stale/offline:** inspect `generated_at`, `last_seen` and `online` in `PySmartHome-PC/data/status.json`.
+- **Movie posters or the activity feed do not update:** run `Profile Content Refresh` manually and inspect the relevant step. The source collection must contain usable poster paths or URLs; if poster retrieval fails, the existing shelf is retained.
+- **Snake did not refresh:** open the `Contribution Snake` run, inspect the Platane/snk action output and confirm `contents: write` is enabled. No personal token is required for this workflow.
+- **Workflow cannot push:** confirm Actions are enabled, repository workflow permissions allow writes and the run is on the expected branch. Check the `commit_generated.py` log for fetch/rebase/push details.
+- **Metrics images are blank:** check `METRICS_TOKEN`, its access scopes and the `Profile Metrics` job. That token is unrelated to live data and Snake.
+- **Workflow appears delayed:** GitHub cron jobs are not guaranteed to begin at the exact minute. Check the run history and generated source timestamp rather than inferring freshness from the requested schedule.

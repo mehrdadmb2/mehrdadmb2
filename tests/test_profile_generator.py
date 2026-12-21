@@ -43,8 +43,32 @@ class ProfileGeneratorTests(unittest.TestCase):
         snapshot = profile.market_snapshot(market, self.now)
         self.assertEqual(snapshot["gold"], "24,528,856")
         self.assertTrue(snapshot["gold_fresh"])
-        self.assertTrue(snapshot["dollar_fresh"])
+        self.assertTrue(snapshot["usdt_fresh"])
         self.assertEqual(snapshot["usdt"], "270,450")
+
+    def test_crypto_instruments_and_derived_gold_use_source_freshness(self) -> None:
+        market = {
+            "version": 7,
+            "timestamp": "2026-11-18T16:39:00Z",
+            "lastGoodTimestamp": "2026-11-18T16:39:00Z",
+            "gold18K": 245_288_555,
+            "usdtPrice": 2_704_500,
+            "derivedStale": {"gold18K": False, "dollar": False},
+            "prices": {
+                "BTC": {"lastPrice": 12_345_000_000, "fetchedAt": "2026-11-18T16:39:00Z", "stale": False},
+                "ETH": {"lastPrice": 30_000_000_000, "fetchedAt": "2026-11-18T16:39:00Z", "stale": False},
+                "USDT": {"lastPrice": 2_704_500, "fetchedAt": "2026-11-18T16:39:00Z", "stale": False},
+                # A stale XAUT leg must make the derived 18K value stale even
+                # though the containing JSON document was updated recently.
+                "XAUT": {"lastPrice": 3_761.3, "fetchedAt": "2026-11-18T14:00:00Z", "stale": False},
+            },
+        }
+        snapshot = profile.market_snapshot(market, self.now)
+        self.assertEqual(snapshot["btc"], "1,234,500,000")
+        self.assertTrue(snapshot["btc_fresh"])
+        self.assertTrue(snapshot["eth_fresh"])
+        self.assertTrue(snapshot["usdt_fresh"])
+        self.assertFalse(snapshot["gold_fresh"])
 
     def test_stale_sensor_is_not_marked_online(self) -> None:
         status = {
