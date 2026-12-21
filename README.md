@@ -178,17 +178,16 @@ A rotating preview of my personal IMDb Showcase collection. Featured entries are
 <!-- FEATURED-MOVIES:START -->
 
 <div align="center">
-  <table>
-    <tr>
-      <td align="center" width="25%"><img src="assets/posters/featured-tt43749709.webp" width="126" alt="Featured movie poster"><br><sub>Featured title</sub></td>
-      <td align="center" width="25%"><img src="assets/posters/featured-tt37536381.webp" width="126" alt="Featured series poster"><br><sub>Featured series</sub></td>
-      <td align="center" width="25%"><img src="assets/posters/featured-tt12650854.webp" width="126" alt="Featured animation poster"><br><sub>Featured animation</sub></td>
-      <td align="center" width="25%"><img src="assets/posters/featured-tt31804612.webp" width="126" alt="Featured episode poster"><br><sub>Featured episode</sub></td>
-    </tr>
-  </table>
-  <sub>Selected from the latest published IMDb Showcase dataset · <a href="https://mehrdadmb2.github.io/imdb-showcase/">Open the full library ↗</a></sub>
+<table>
+<tr>
+<td align="center" width="25%"><a href="https://www.imdb.com/title/tt43749709/"><img src="assets/posters/featured-tt43749709.webp" width="126" alt="Grand Theft Auto VI: An Extended Look poster"></a><br><b><a href="https://www.imdb.com/title/tt43749709/">Grand Theft Auto VI: An Extended Look</a></b><br><sub>2026 · Personal ★ 10.0/10</sub></td>
+<td align="center" width="25%"><a href="https://www.imdb.com/title/tt37536381/"><img src="assets/posters/featured-tt37536381.webp" width="126" alt="Takopi&#x27;s Original Sin: 2016-nen no kimitachi e poster"></a><br><b><a href="https://www.imdb.com/title/tt37536381/">Takopi&#x27;s Original Sin: 2016-nen no kimitachi e</a></b><br><sub>2025 · Personal ★ 10.0/10</sub></td>
+<td align="center" width="25%"><a href="https://www.imdb.com/title/tt12650854/"><img src="assets/posters/featured-tt12650854.webp" width="126" alt="Cyberpunk: Edgerunners: My Moon My Man / Watashi no tsuki, watashi no koi poster"></a><br><b><a href="https://www.imdb.com/title/tt12650854/">Cyberpunk: Edgerunners: My Moon My Man / Watashi no tsuki, watashi no koi</a></b><br><sub>2022 · Personal ★ 10.0/10</sub></td>
+<td align="center" width="25%"><a href="https://www.imdb.com/title/tt31804612/"><img src="assets/posters/featured-tt31804612.webp" width="126" alt="The Last of Us: Through the Valley poster"></a><br><b><a href="https://www.imdb.com/title/tt31804612/">The Last of Us: Through the Valley</a></b><br><sub>2025 · Personal ★ 10.0/10</sub></td>
+</tr>
+</table>
+<sub>Selected from the latest published IMDb Showcase dataset · <a href="https://mehrdadmb2.github.io/imdb-showcase/">Open the full library ↗</a></sub>
 </div>
-
 <!-- FEATURED-MOVIES:END -->
 
 ---
@@ -340,7 +339,12 @@ Support helps fund hardware experiments, software projects, open-source tooling 
 ## `~/activity $ tail -n 6 latest.log`
 
 <!-- BLOG-POST-LIST:START -->
-- Activity feed is refreshed automatically by GitHub Actions.
+- [mehrdadmb2 pushed dual-ping-monitor](https://github.com/mehrdadmb2/dual-ping-monitor/compare/4a7590c3d7...57fcaf32c7)
+- [mehrdadmb2 pushed dual-ping-monitor](https://github.com/mehrdadmb2/dual-ping-monitor/compare/d3c0662546...61be550012)
+- [mehrdadmb2 pushed PySmartHome-PC](https://github.com/mehrdadmb2/PySmartHome-PC/compare/217a37e327...6412945da6)
+- [mehrdadmb2 pushed dual-ping-monitor](https://github.com/mehrdadmb2/dual-ping-monitor/compare/1b3c4be6bb...10f0f1320d)
+- [mehrdadmb2 pushed PySmartHome-PC](https://github.com/mehrdadmb2/PySmartHome-PC/compare/e3bf573446...3124393a08)
+- [mehrdadmb2 pushed dual-ping-monitor](https://github.com/mehrdadmb2/dual-ping-monitor/compare/1ae8bbee7d...0db036ee2d)
 <!-- BLOG-POST-LIST:END -->
 
 <div align="center">
