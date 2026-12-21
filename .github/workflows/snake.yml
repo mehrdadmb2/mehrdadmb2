@@ -1,18 +1,18 @@
-# Generate the profile's own dual-theme contribution snake from GitHub GraphQL.
+# True contribution-grid snake animation (light + dark palettes).
+# The action is pinned to a full commit SHA; the workflow uses only GITHUB_TOKEN.
 name: Contribution Snake
 
 on:
   schedule:
-    - cron: "0 4 * * *" # daily at 04:00 UTC, after Profile Metrics
+    - cron: "17 4 * * *" # daily at 04:17 UTC, after the scheduled Metrics run
   workflow_dispatch:
   push:
     branches: ["main"]
     paths:
-      - "scripts/generate_snake.py"
       - ".github/workflows/snake.yml"
 
 concurrency:
-  group: contribution-snake
+  group: profile-snake-writer-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -20,27 +20,40 @@ permissions:
 
 jobs:
   snake:
+    name: Generate and publish animated contribution snake
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Checkout profile repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Python
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python for the safe publisher
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Generate snake SVGs
-        env:
-          GITHUB_TOKEN: ${{ secrets.METRICS_TOKEN }}
-          GITHUB_USER: mehrdadmb2
-        run: python scripts/generate_snake.py
-      - name: Commit and push if changed
+
+      - name: Generate light and dark snake animations
+        uses: Platane/snk@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
+        with:
+          github_user_name: mehrdadmb2
+          github_token: ${{ github.token }}
+          outputs: |
+            assets/snake.svg?palette=github-light&color_snake=%230EA5E9&color_dots=%23EAF6FF,%23CFFAFE,%2367E8F9,%2306B6D4,%230E7490
+            assets/snake-dark.svg?palette=github-dark&color_snake=%2338BDF8&color_dots=%230B1220,%2316324F,%23155E75,%230E7490,%2367E8F9
+
+      - name: Verify generated animation files
+        shell: bash
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/snake.svg assets/snake-dark.svg
-          if git diff --cached --quiet; then
-            echo "No change in contribution data — nothing to commit."
-          else
-            git commit -m "chore: refresh contribution snake [skip ci]"
-            git push
-          fi
+          set -euo pipefail
+          test -s assets/snake.svg
+          test -s assets/snake-dark.svg
+          grep -q '<svg' assets/snake.svg
+          grep -q '<svg' assets/snake-dark.svg
+
+      - name: Commit and publish without force-push
+        run: >-
+          python scripts/commit_generated.py
+          --message "chore(profile): refresh contribution snake"
+          --paths assets/snake.svg assets/snake-dark.svg

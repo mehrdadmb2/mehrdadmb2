@@ -6,25 +6,29 @@ on:
     paths:
       - "README.md"
       - "SETUP.md"
+      - "UPLOAD-GUIDE.fa.md"
+      - "README-MIGRATION.md"
+      - "PACK-NOTES.md"
+      - "CHANGELOG.md"
+      - "APPLY-REFRESH.ps1"
       - "assets/**"
-      - "scripts/check_profile.py"
-      - "scripts/generate_live_profile.py"
+      - "scripts/**"
       - "tests/**"
-      - ".github/workflows/profile-health.yml"
-      - ".github/workflows/live-profile-data.yml"
-      - ".github/workflows/featured-movies.yml"
+      - ".github/workflows/**"
   pull_request:
     branches: ["main"]
     paths:
       - "README.md"
       - "SETUP.md"
+      - "UPLOAD-GUIDE.fa.md"
+      - "README-MIGRATION.md"
+      - "PACK-NOTES.md"
+      - "CHANGELOG.md"
+      - "APPLY-REFRESH.ps1"
       - "assets/**"
-      - "scripts/check_profile.py"
-      - "scripts/generate_live_profile.py"
+      - "scripts/**"
       - "tests/**"
-      - ".github/workflows/profile-health.yml"
-      - ".github/workflows/live-profile-data.yml"
-      - ".github/workflows/featured-movies.yml"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 concurrency:
@@ -36,16 +40,20 @@ permissions:
 
 jobs:
   validate:
-    name: Validate README and generated visuals
+    name: Validate README, SVGs, automation and generators
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Validate README references and SVG assets
+
+      - name: Validate local references, SVG structure and workflow contracts
         run: python scripts/check_profile.py
-      - name: Run generator unit tests
+
+      - name: Run unit tests
         run: python -m unittest discover -s tests -v

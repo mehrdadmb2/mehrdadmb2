@@ -12,12 +12,14 @@ on:
       - ".github/workflows/metrics.yml"
 
 concurrency:
-  group: profile-metrics
+  group: profile-metrics-writer-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   metrics:
+    name: Regenerate GitHub metrics panels
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     permissions:
       contents: write
     steps:

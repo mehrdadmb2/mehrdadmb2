@@ -1,12 +1,17 @@
-name: Featured Movie Posters
+name: Profile Content Refresh
 
 on:
   schedule:
-    - cron: "17 */12 * * *"
+    - cron: "23 5,17 * * *" # refresh the two README dynamic sections twice daily
   workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/featured-movies.yml"
 
+# This is the single writer for README.md and the locally cached movie posters.
 concurrency:
-  group: profile-generated-data
+  group: profile-readme-writer-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -14,36 +19,35 @@ permissions:
 
 jobs:
   refresh:
-    name: Refresh personal movie poster shelf
+    name: Refresh movie shelf and GitHub activity feed
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - name: Checkout profile repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Generate poster previews from IMDb Showcase
+      - name: Refresh featured movie posters from IMDb Showcase
+        env:
+          PYTHONUTF8: "1"
         run: python scripts/generate_live_profile.py --movies-only
 
-      - name: Validate generated README and poster references
+      - name: Refresh recent activity from the public GitHub Atom feed
+        env:
+          PYTHONUTF8: "1"
+        run: python scripts/refresh_blog_feed.py --limit 6
+
+      - name: Validate README markers and local assets
         run: python scripts/check_profile.py
 
-      - name: Commit changed README and poster assets
-        run: |
-          set -euo pipefail
-          git add README.md
-          if [ -d assets/posters ]; then git add assets/posters; fi
-          if git diff --cached --quiet; then
-            echo "No movie shelf changes."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(profile): refresh featured movie posters"
-          git push
+      - name: Commit README and poster changes safely
+        run: >-
+          python scripts/commit_generated.py
+          --message "chore(profile): refresh README content and movie shelf"
+          --paths README.md assets/posters
