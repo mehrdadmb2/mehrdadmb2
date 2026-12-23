@@ -339,12 +339,12 @@ Support helps fund hardware experiments, software projects, open-source tooling 
 ## `~/activity $ tail -n 6 latest.log`
 
 <!-- BLOG-POST-LIST:START -->
-- [mehrdadmb2 pushed PySmartHome-PC](https://github.com/mehrdadmb2/PySmartHome-PC/compare/f48d63d6a4...d1e965ad75)
-- [mehrdadmb2 pushed PySmartHome-PC](https://github.com/mehrdadmb2/PySmartHome-PC/compare/4db8913702...09d2046e22)
-- [mehrdadmb2 pushed dual-ping-monitor](https://github.com/mehrdadmb2/dual-ping-monitor/compare/8e76d3ac4b...0bbd515c1e)
-- [mehrdadmb2 pushed PySmartHome-PC](https://github.com/mehrdadmb2/PySmartHome-PC/compare/03800ab5fd...9c47efe05c)
-- [mehrdadmb2 pushed PySmartHome-PC](https://github.com/mehrdadmb2/PySmartHome-PC/compare/61088bf2ce...ddbd067959)
-- [mehrdadmb2 pushed dual-ping-monitor](https://github.com/mehrdadmb2/dual-ping-monitor/compare/ce0d03c2e2...cc6695f4ff)
+- [mehrdadmb2 pushed PySmartHome-PC](https://github.com/mehrdadmb2/PySmartHome-PC/compare/30ed53ada9...37721c8c9d)
+- [mehrdadmb2 pushed PySmartHome-PC](https://github.com/mehrdadmb2/PySmartHome-PC/compare/2f495f7208...044a8b2338)
+- [mehrdadmb2 pushed dual-ping-monitor](https://github.com/mehrdadmb2/dual-ping-monitor/compare/4ac9499109...3502eabb05)
+- [mehrdadmb2 pushed dual-ping-monitor](https://github.com/mehrdadmb2/dual-ping-monitor/compare/e7421b469d...2241dbd644)
+- [mehrdadmb2 pushed peugeot-206-garage](https://github.com/mehrdadmb2/peugeot-206-garage/compare/b50d361763...9e815ee844)
+- [mehrdadmb2 pushed peugeot-206-garage](https://github.com/mehrdadmb2/peugeot-206-garage/compare/82e12393f2...b50d361763)
 <!-- BLOG-POST-LIST:END -->
 
 <div align="center">
